@@ -8,7 +8,7 @@ function y = hil_udp_io(u)
     % 1. Jednorazowa inicjalizacja gniazda UDP (port 5005) przy starcie symulacji
     if isempty(udpObj)
         udpObj = udpport("byte", "LocalHost", "127.0.0.1", "LocalPort", 5005);
-        % Domyslny stan poczatkowy: a_des = 0.0, d_target = 35.0 m, zone = 0 (SAFE)
+        % Domyslny stan poczatkowy: a_des = 0.0, d_target = 0.0 m, zone = 0 (SAFE)
         last_y = [0.0; 0.0; 0.0];
     end
     
