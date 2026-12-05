@@ -4,10 +4,9 @@
 % 3. Wygenerowanie wykresow publikacyjnych do pracy magisterskiej
 
 close all; clc;
-
 %% 1. Rozpakowanie macierzy danych telemetrycznych
 time     = out.tout;          % Wektor czasu symulacji [s]
-data     = out.sim_data;      % Macierz pomiarow (N x 6)
+data     = out.sim_data;      % Macierz pomiarow (N x 7)
 
 d        = data(:, 1);        % Dystans rzeczywisty miedzy pojazdami [m]
 d_target = data(:, 2);        % Dynamiczny dystans zadany z prawa CTH (ze STM32) [m]
@@ -17,7 +16,7 @@ a_des    = data(:, 5);        % Przyspieszenie zadane przez regulator STM32 [m/s
 a_ego    = data(:, 6);        % Przyspieszenie rzeczywiste pojazdu (po inercji) [m/s^2]
 zone     = data(:, 7);        % Strefa bezpieczenstwa (0 = SAFE, 1 = WARNING, 2 = CRITICAL, 3 = FAULT)
 
-% Korekta ewentualnej probki inicjalizacyjnej UDP w chwili t = 0 s
+% Korekta ewentualnej próbki inicjalizacyjnej UDP w chwili t = 0 s
 if d_target(1) == 0
     d_target(1) = d_target(2);
 end
@@ -44,7 +43,7 @@ jerk_max = max(abs(jerk_vec));
 jerk_max_track = max(abs(jerk_vec(idx_jerk_track)));
 
 fprintf("=========================================================================\n");
-fprintf(" WYNIKI BADAN HIL (Scenariusz Stop & Go, Ts_STM32 = 100 ms, dt = %.2f s)\n", dt);
+fprintf(" WYNIKI BADAN HIL Ts_STM32 = 100 ms, dt = %.2f s)\n", dt);
 fprintf("=========================================================================\n");
 fprintf(" [Calosc 0..60 s]      IAE = %6.2f m*s  | ISE = %7.2f m^2*s\n", IAE_total, ISE_total);
 fprintf(" [Sledzenie 12..60 s]  IAE = %6.2f m*s  | ISE = %7.2f m^2*s | Max |e_d| = %.2f m\n", ...
@@ -53,13 +52,16 @@ fprintf(" [Bezpieczenstwo/ISO]  Min d = %5.2f m   | Max |Jerk| = %.2f m/s^3 | Ma
     d_min, jerk_max, jerk_max_track);
 fprintf("=========================================================================\n");
 
-%% 3. Generowanie wykresow publikacyjnych (Biale tlo + zsynchronizowane osie)
-fig = figure('Name', 'Wyniki HIL - Tempomat ACC', 'Color', 'w', 'Position', [100, 100, 1000, 720]);
+%% 3. Generowanie wykresów
+fig = figure('Name', 'Wyniki HIL - Tempomat ACC', 'Position', [100, 100, 1000, 720], 'NumberTitle', 'off');
 
 ax1 = subplot(4, 1, 1);
 plot(time, d, 'b-', time, d_target, 'r--', 'LineWidth', 1.6);
 ylabel('Dystans [m]', 'FontWeight', 'bold');
-title('Walidacja HIL układu ACC (STM32H7 + CAN FD) – Scenariusz Stop & Go', 'FontSize', 12);
+if ~exist('scenario_title', 'var')
+    scenario_title = 'Scenariusz testowy';
+end
+sgtitle(['Walidacja HIL układu ACC (STM32H7 + CAN FD) – ' scenario_title], 'FontWeight', 'bold');
 legend('d (rzeczywisty)', 'd_{target} (CTH ze STM32)', 'Location', 'northeast');
 grid on; grid minor;
 
@@ -71,7 +73,6 @@ grid on; grid minor;
 
 ax3 = subplot(4, 1, 3);
 plot(time, a_des, 'r--', time, a_ego, 'b-', 'LineWidth', 1.6);
-xlabel('Czas [s]', 'FontWeight', 'bold');
 ylabel('Przyspieszenie [m/s^2]', 'FontWeight', 'bold');
 legend('a_{des} (zadane ze STM32)', 'a_{ego} (rzeczywiste po inercji)', 'Location', 'northeast');
 grid on; grid minor;
@@ -88,3 +89,16 @@ grid on; grid minor;
 % Sprzezenie osi X wszystkich 3 wykresow (wspolne przyblizanie lupka)
 linkaxes([ax1, ax2, ax3, ax4], 'x');
 xlim([0, max(time)]);
+
+e_ss_flat = mean(e_d(time >= 15 & time <= 19));
+e_ss_hill = mean(e_d(time >= 40 & time <= 60));
+a_des_flat = mean(a_des(time >= 15 & time <= 19));
+a_des_hill = mean(a_des(time >= 40 & time <= 60));
+
+fprintf('\n--- ANALIZA STANU USTALONEGO (WZNIESIENIE %.0f%%) ---\n', grade_pct_val);
+fprintf('Płasko (15..19 s):    e_ss = %+.3f m | a_des = %+.3f m/s^2 (teoria e_ss = %.3f m)\n', ...
+        e_ss_flat, a_des_flat, a_des_flat / 0.4);
+fprintf('Podjazd (40..60 s):   e_ss = %+.3f m | a_des = %+.3f m/s^2 (teoria e_ss = %.3f m)\n', ...
+        e_ss_hill, a_des_hill, a_des_hill / 0.4);
+
+exportgraphics(gcf, 'wyniki_hil_wzniesienie_6pct.png', 'Resolution', 300);

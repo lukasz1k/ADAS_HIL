@@ -1,7 +1,7 @@
 function y = hil_udp_io(u)
 % HIL_UDP_IO Wymiana danych UDP z mostem Pythona (can_udp_bridge.py)
-% Wejscie u (wektor 3x1 z Simulinka): [dist_m; rel_vel_mps; ego_vel_mps]
-% Wyjscie y (wektor 3x1 do Simulinka): [a_des_mps2; d_target_m; zone_id]
+% Wejscie u (wektor 3x1 z Simulinka): [dystans, delta_v, v_ego]
+% Wyjscie y (wektor 3x1 do Simulinka): [a_des; d_target; zone]
 
     persistent udpObj last_y;
     
