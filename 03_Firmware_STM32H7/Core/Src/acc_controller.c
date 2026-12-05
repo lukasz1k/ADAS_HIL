@@ -20,7 +20,7 @@ void ACC_ComputeStep(const volatile AccInputs_t *pIn,
 		pOut->fDesiredAccelMps2 = 0.0f;
 	} else {
 		/* ================================================================
-		 * BLOK 2A: Polityka CTH, ciągły regulator PD, nasycenie i Jerk Limiter
+		 * BLOK 2A: Polityka CTH, ciągły regulator PD, nasycenie i jerk limiter
 		 * ================================================================ */
 		const float kStandStillDistMeters = 5.0f; /* Minimalny odstęp postoju d_min [m] */
 		const float kTimeHeadwaySec = 1.5f;       /* Stały odstęp czasowy t_hw [s] */
